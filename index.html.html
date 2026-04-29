@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Lembretes</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f6fb;
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 950px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .output-box,
+    .history-box {
+      background: #f9fafb;
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      padding: 16px;
+      white-space: pre-wrap;
+      line-height: 1.7;
+      font-size: 18px;
+      min-height: 120px;
+    }
+
+    h2 {
+      margin: 22px 0 10px;
+      font-size: 20px;
+    }
+
+    .counter {
+      margin-top: 14px;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 14px; }
+      .card { padding: 18px; }
+      h1 { font-size: 24px; }
+      .output-box, .history-box { font-size: 16px; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Gerador de Lembretes</h1>
+
+      <p class="subtitle">
+        Mantém as variáveis <strong>{periodo_dia}</strong> e
+        <strong>{nome_cliente}</strong> para o sistema substituir depois.
+      </p>
+
+      <div class="actions">
+        <button class="primary" onclick="gerarMensagem()">Gerar lembrete</button>
+        <button class="secondary" onclick="copiarMensagem()">Copiar</button>
+      </div>
+
+      <h2>Lembrete gerado</h2>
+      <div id="saida" class="output-box">Clique em "Gerar lembrete".</div>
+
+      <div id="contador" class="counter">Lembretes únicos gerados nesta sessão: 0</div>
+
+      <h2>Histórico</h2>
+      <div id="historico" class="history-box">Nenhum lembrete gerado ainda.</div>
+    </div>
+  </div>
+
+  <script>
+    const aberturas = [
+      "{periodo_dia}, {nome_cliente}.",
+      "{periodo_dia}, {nome_cliente}, tudo bem?",
+      "{periodo_dia}! {nome_cliente}, tudo certo?",
+      "{periodo_dia}, {nome_cliente}, esperamos que esteja bem.",
+      "{periodo_dia}, {nome_cliente}, tudo tranquilo?",
+      "{periodo_dia}, {nome_cliente}, como vai?",
+      "{periodo_dia}! {nome_cliente}.",
+      "{periodo_dia}, {nome_cliente}, tudo bem por aí?",
+      "{periodo_dia}, {nome_cliente}, esperamos que esteja tudo bem.",
+      "{periodo_dia}, {nome_cliente}, tudo certo com você?",
+      "{periodo_dia}, {nome_cliente}, aqui é da loja.",
+      "{periodo_dia}, {nome_cliente}, falando aqui da loja.",
+      "{periodo_dia}, {nome_cliente}, tudo bom?",
+      "{periodo_dia}! {nome_cliente}, tudo bem?",
+      "{periodo_dia}, {nome_cliente}, tudo certo?",
+      "{periodo_dia}, {nome_cliente}. Tudo bem?",
+      "{periodo_dia}, {nome_cliente}. Tudo certo?",
+      "{periodo_dia}, {nome_cliente}, esperamos encontrar você bem.",
+      "{periodo_dia}, {nome_cliente}, tudo bem com você?",
+      "{periodo_dia}, {nome_cliente}, passando por aqui.",
+      "{periodo_dia}, {nome_cliente}, atendimento da loja.",
+      "{periodo_dia}, {nome_cliente}, tudo tranquilo?",
+      "{periodo_dia}, {nome_cliente}, contato da loja.",
+      "{periodo_dia}, {nome_cliente}, entrando em contato.",
+      "{periodo_dia}, {nome_cliente}, tudo em ordem?",
+      "{periodo_dia}, {nome_cliente}, como você está?",
+      "{periodo_dia}, {nome_cliente}, contato rápido da loja.",
+      "{periodo_dia}, {nome_cliente}, tudo certo por aí?",
+      "{periodo_dia}, {nome_cliente}, esperamos que esteja tudo certo.",
+      "{periodo_dia}, {nome_cliente}, falando rapidamente com você."
+    ];
+
+    const avisos = [
+      "Seu boleto está próximo a vencer.",
+      "Sua fatura está próxima do vencimento.",
+      "O vencimento do seu boleto está se aproximando.",
+      "O vencimento da sua fatura está chegando.",
+      "Seu boleto vence em breve.",
+      "Sua fatura vence em breve.",
+      "Seu boleto está chegando à data de vencimento.",
+      "Sua fatura está chegando à data de vencimento.",
+      "Consta em nosso sistema um boleto com vencimento próximo.",
+      "Consta em nosso sistema uma fatura com vencimento próximo.",
+      "O boleto referente ao seu cadastro está próximo do vencimento.",
+      "A fatura referente ao seu cadastro está próxima do vencimento.",
+      "Identificamos que seu boleto vence em breve.",
+      "Identificamos que sua fatura vence em breve.",
+      "Seu boleto está dentro do período de vencimento.",
+      "Sua fatura está dentro do período de vencimento.",
+      "O boleto do seu cadastro está perto do vencimento.",
+      "A fatura do seu cadastro está perto do vencimento.",
+      "Existe um boleto em seu cadastro com vencimento próximo.",
+      "Existe uma fatura em seu cadastro com vencimento próximo.",
+      "Seu boleto está disponível e próximo ao vencimento.",
+      "Sua fatura está disponível e próxima ao vencimento.",
+      "O pagamento do seu boleto está próximo da data de vencimento.",
+      "O pagamento da sua fatura está próximo da data de vencimento.",
+      "Seu boleto já se encontra próximo do vencimento.",
+      "Sua fatura já se encontra próxima do vencimento.",
+      "O vencimento informado para o seu boleto está próximo.",
+      "O vencimento informado para sua fatura está próximo.",
+      "Seu boleto possui vencimento para os próximos dias.",
+      "Sua fatura possui vencimento para os próximos dias.",
+      "O boleto em aberto no seu cadastro está próximo do vencimento.",
+      "A fatura em aberto no seu cadastro está próxima do vencimento.",
+      "Seu boleto está com vencimento se aproximando.",
+      "Sua fatura está com vencimento se aproximando.",
+      "O boleto disponível para pagamento vence em breve.",
+      "A fatura disponível para pagamento vence em breve.",
+      "Seu boleto está próximo da data de pagamento.",
+      "Sua fatura está próxima da data de pagamento.",
+      "O vencimento do boleto cadastrado está se aproximando.",
+      "O vencimento da fatura cadastrada está se aproximando."
+    ];
+
+    const pedidos = [
+      "Se precisar de uma segunda via, fale conosco.",
+      "Caso precise de uma segunda via, fale conosco.",
+      "Se precisar da segunda via, podemos enviar para você.",
+      "Caso precise da segunda via, podemos ajudar.",
+      "Se tiver dúvidas, fale conosco.",
+      "Caso tenha alguma dúvida, estamos à disposição.",
+      "Se precisar de ajuda, fale conosco.",
+      "Caso precise de atendimento, estamos à disposição.",
+      "Se precisar do boleto novamente, podemos enviar.",
+      "Caso precise receber o boleto novamente, fale conosco.",
+      "Se precisar da fatura novamente, podemos enviar.",
+      "Caso precise receber a fatura novamente, fale conosco.",
+      "Se tiver dificuldade para acessar, fale conosco.",
+      "Caso precise de apoio, estamos à disposição.",
+      "Se precisar confirmar alguma informação, fale conosco.",
+      "Caso tenha qualquer dúvida, pode falar conosco.",
+      "Se precisar de orientação, estamos à disposição.",
+      "Caso precise de suporte, fale conosco.",
+      "Se precisar, nossa equipe pode ajudar.",
+      "Caso precise, nossa equipe está disponível para ajudar.",
+      "Se precisar de uma nova via, fale conosco.",
+      "Caso precise de uma nova via, podemos enviar.",
+      "Se desejar, podemos enviar a segunda via.",
+      "Caso deseje, podemos encaminhar a segunda via.",
+      "Se precisar acessar o boleto, fale conosco."
+    ];
+
+    const fechamentos = [
+      "Estamos aqui para ajudar!",
+      "Estamos à disposição.",
+      "Ficamos à disposição.",
+      "Conte conosco.",
+      "Estamos disponíveis para ajudar.",
+      "Seguimos à disposição.",
+      "Pode falar conosco.",
+      "Estamos prontos para atender você.",
+      "Nossa equipe está à disposição.",
+      "Será um prazer ajudar.",
+      "Estamos por aqui para ajudar.",
+      "Qualquer dúvida, estamos à disposição.",
+      "Conte com nosso atendimento.",
+      "Ficamos disponíveis para ajudar.",
+      "Pode nos chamar se precisar.",
+      "Estamos à disposição para te atender.",
+      "Seguimos disponíveis para ajudar.",
+      "Nossa equipe fica à disposição.",
+      "Estamos aqui para o que precisar.",
+      "Pode contar conosco."
+    ];
+
+    const mensagensUsadas = new Set();
+    const historico = [];
+
+    function pick(lista) {
+      return lista[Math.floor(Math.random() * lista.length)];
+    }
+
+    function montarMensagem() {
+      const abertura = pick(aberturas);
+      const aviso = pick(avisos);
+      const pedido = pick(pedidos);
+      const fechamento = pick(fechamentos);
+
+      return `${abertura} ${aviso} ${pedido} ${fechamento}`
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function gerarMensagem() {
+      const totalPossivel = aberturas.length * avisos.length * pedidos.length * fechamentos.length;
+
+      if (mensagensUsadas.size >= totalPossivel) {
+        document.getElementById("saida").textContent =
+          "Todas as combinações possíveis desta versão já foram usadas nesta sessão.";
+        return;
+      }
+
+      let mensagem = "";
+      let tentativas = 0;
+
+      do {
+        mensagem = montarMensagem();
+        tentativas++;
+      } while (mensagensUsadas.has(mensagem) && tentativas < 1000);
+
+      mensagensUsadas.add(mensagem);
+      historico.unshift(mensagem);
+
+      if (historico.length > 20) {
+        historico.pop();
+      }
+
+      document.getElementById("saida").textContent = mensagem;
+      document.getElementById("historico").textContent = historico.join("\n\n— — —\n\n");
+      document.getElementById("contador").textContent =
+        `Lembretes únicos gerados nesta sessão: ${mensagensUsadas.size}`;
+    }
+
+    async function copiarMensagem() {
+      const texto = document.getElementById("saida").textContent;
+
+      if (!texto || texto === 'Clique em "Gerar lembrete".') {
+        alert("Gere um lembrete primeiro.");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(texto);
+        alert("Lembrete copiado.");
+      } catch (erro) {
+        alert("Não foi possível copiar automaticamente.");
+      }
+    }
+  </script>
+</body>
+</html>
